@@ -1,3 +1,14 @@
+const homeScreen = document.getElementById("home-screen");
+const gameScreen = document.getElementById("game-screen");
+
+const playBotBtn = document.getElementById("play-bot-btn");
+const playPvpBtn = document.getElementById("play-pvp-btn");
+const backHomeBtn = document.getElementById("back-home-btn");
+const authBtn = document.getElementById("auth-btn");
+const usernameDisplay = document.getElementById("username-display");
+const myNameDisplay = document.getElementById("my-name-display");
+const themeSelect = document.getElementById("theme-select");
+
 const boardEl = document.getElementById("chessboard");
 const statusEl = document.getElementById("game-status");
 const eloChangeEl = document.getElementById("elo-change");
@@ -6,17 +17,17 @@ const playerEloEl = document.getElementById("player-elo");
 const playerTierEl = document.getElementById("player-tier");
 const opponentEloEl = document.getElementById("opponent-elo");
 const opponentNameEl = document.getElementById("opponent-name");
-const gameModeSelect = document.getElementById("game-mode");
 const newGameBtn = document.getElementById("new-game-btn");
 
 const game = new Chess();
 let selectedSquare = null;
 let legalMoves = [];
 let matchFinished = false;
+let currentGameMode = "bot"; // "bot" or "local"
 
-// Load saved Elo or default to 1200
 let playerElo = parseInt(localStorage.getItem("rankedChessElo")) || 1200;
 let opponentElo = 1200;
+let username = localStorage.getItem("rankedChessUser") || "Guest Player";
 
 const PIECE_UNICODE = {
   wP: "♙", wR: "♖", wN: "♘", wB: "♗", wQ: "♕", wK: "♔",
@@ -32,13 +43,16 @@ function getRankTier(elo) {
   return "Grandmaster";
 }
 
-function updateRatingDisplay() {
+function updateUI() {
   playerEloEl.textContent = `${playerElo} Elo`;
   playerTierEl.textContent = getRankTier(playerElo);
   opponentEloEl.textContent = `${opponentElo} Elo`;
+  
+  usernameDisplay.textContent = username;
+  myNameDisplay.textContent = `${username} (${game.turn() === 'w' ? 'White' : 'Black'})`;
+  authBtn.textContent = username === "Guest Player" ? "Sign In" : "Sign Out";
 }
 
-// Standard Elo calculation formula (K-factor = 32)
 function calculateNewElo(currentElo, oppElo, score) {
   const kFactor = 32;
   const expectedScore = 1 / (1 + Math.pow(10, (oppElo - currentElo) / 400));
@@ -59,13 +73,8 @@ function renderBoard() {
       squareEl.className = `square ${isLight ? "light" : "dark"}`;
       squareEl.dataset.square = squareName;
 
-      if (selectedSquare === squareName) {
-        squareEl.classList.add("selected");
-      }
-
-      if (legalMoves.includes(squareName)) {
-        squareEl.classList.add("legal-move");
-      }
+      if (selectedSquare === squareName) squareEl.classList.add("selected");
+      if (legalMoves.includes(squareName)) squareEl.classList.add("legal-move");
 
       const piece = board[row][col];
       if (piece) {
@@ -82,15 +91,13 @@ function renderBoard() {
 function handleSquareClick(square) {
   if (game.game_over() || matchFinished) return;
 
-  // Prevent moving opponent's pieces in bot mode
-  if (gameModeSelect.value === "bot" && game.turn() === "b") return;
+  if (currentGameMode === "bot" && game.turn() === "b") return;
 
-  // If a legal target square is clicked, execute move
   if (selectedSquare && legalMoves.includes(square)) {
     const move = game.move({
       from: selectedSquare,
       to: square,
-      promotion: "q" // Auto-promote to Queen for simplicity
+      promotion: "q"
     });
 
     if (move) {
@@ -98,20 +105,17 @@ function handleSquareClick(square) {
       legalMoves = [];
       updateGameState();
 
-      // Trigger bot move if playing vs Bot
-      if (gameModeSelect.value === "bot" && !game.game_over()) {
+      if (currentGameMode === "bot" && !game.game_over()) {
         setTimeout(makeBotMove, 350);
       }
       return;
     }
   }
 
-  // Otherwise, select a piece belonging to the current turn
   const piece = game.get(square);
   if (piece && piece.color === game.turn()) {
     selectedSquare = square;
-    const moves = game.moves({ square, verbose: true });
-    legalMoves = moves.map((m) => m.to);
+    legalMoves = game.moves({ square, verbose: true }).map((m) => m.to);
   } else {
     selectedSquare = null;
     legalMoves = [];
@@ -124,12 +128,10 @@ function makeBotMove() {
   const moves = game.moves({ verbose: true });
   if (moves.length === 0) return;
 
-  // Prioritize captures if available, otherwise pick a random move
   const captures = moves.filter((m) => m.captured);
-  const chosenMove =
-    captures.length > 0
-      ? captures[Math.floor(Math.random() * captures.length)]
-      : moves[Math.floor(Math.random() * moves.length)];
+  const chosenMove = captures.length > 0
+    ? captures[Math.floor(Math.random() * captures.length)]
+    : moves[Math.floor(Math.random() * moves.length)];
 
   game.move(chosenMove);
   updateGameState();
@@ -138,23 +140,25 @@ function makeBotMove() {
 function updateGameState() {
   renderBoard();
   updateMoveHistory();
+  updateUI();
 
   if (game.in_checkmate()) {
     const winner = game.turn() === "w" ? "Black" : "White";
     statusEl.textContent = `Checkmate! ${winner} wins.`;
-    handleMatchEnd(winner === "White" ? 1 : 0);
-  } else if (game.in_draw() || game.in_stalemate() || game.in_threefold_repetition()) {
+    if (currentGameMode === "bot") {
+      handleMatchEnd(winner === "White" ? 1 : 0);
+    }
+  } else if (game.in_draw() || game.in_stalemate()) {
     statusEl.textContent = "Match ended in a draw.";
-    handleMatchEnd(0.5);
+    if (currentGameMode === "bot") handleMatchEnd(0.5);
   } else {
     const turnText = game.turn() === "w" ? "White" : "Black";
-    const checkText = game.in_check() ? " (Check!)" : "";
-    statusEl.textContent = `${turnText} to move${checkText}`;
+    statusEl.textContent = `${turnText} to move${game.in_check() ? " (Check!)" : ""}`;
   }
 }
 
 function handleMatchEnd(playerScore) {
-  if (matchFinished || gameModeSelect.value !== "bot") return;
+  if (matchFinished) return;
   matchFinished = true;
 
   const oldElo = playerElo;
@@ -162,11 +166,9 @@ function handleMatchEnd(playerScore) {
   localStorage.setItem("rankedChessElo", playerElo);
 
   const diff = playerElo - oldElo;
-  const sign = diff >= 0 ? "+" : "";
-  eloChangeEl.textContent = `Rating Change: ${sign}${diff} Elo`;
+  eloChangeEl.textContent = `Rating Change: ${diff >= 0 ? "+" : ""}${diff} Elo`;
   eloChangeEl.style.color = diff >= 0 ? "#81b64c" : "#e05252";
-
-  updateRatingDisplay();
+  updateUI();
 }
 
 function updateMoveHistory() {
@@ -174,34 +176,59 @@ function updateMoveHistory() {
   moveHistoryEl.innerHTML = "";
   for (let i = 0; i < history.length; i += 2) {
     const li = document.createElement("li");
-    const whiteMove = history[i];
-    const blackMove = history[i + 1] ? history[i + 1] : "";
-    li.textContent = `${whiteMove}   ${blackMove}`;
+    li.textContent = `${history[i]}   ${history[i + 1] || ""}`;
     moveHistoryEl.appendChild(li);
   }
   moveHistoryEl.scrollTop = moveHistoryEl.scrollHeight;
 }
 
-function resetGame() {
+function startMatch(mode) {
+  currentGameMode = mode;
   game.reset();
   selectedSquare = null;
   legalMoves = [];
   matchFinished = false;
   eloChangeEl.textContent = "";
 
-  if (gameModeSelect.value === "bot") {
+  if (mode === "bot") {
     opponentNameEl.textContent = "Bot Opponent";
-    opponentElo = playerElo; // Matchmake near player's rating
+    opponentElo = playerElo;
   } else {
     opponentNameEl.textContent = "Player 2 (Black)";
+    opponentElo = playerElo;
   }
 
-  updateRatingDisplay();
+  homeScreen.classList.remove("active");
+  gameScreen.classList.add("active");
   updateGameState();
 }
 
-newGameBtn.addEventListener("click", resetGame);
-gameModeSelect.addEventListener("change", resetGame);
+// Navigation & Auth Listeners
+playBotBtn.addEventListener("click", () => startMatch("bot"));
+playPvpBtn.addEventListener("click", () => startMatch("local"));
+backHomeBtn.addEventListener("click", () => {
+  gameScreen.classList.remove("active");
+  homeScreen.classList.add("active");
+  updateUI();
+});
+newGameBtn.addEventListener("click", () => startMatch(currentGameMode));
 
-// Initialize
-resetGame();
+authBtn.addEventListener("click", () => {
+  if (username === "Guest Player") {
+    const name = prompt("Enter your username:");
+    if (name) {
+      username = name;
+      localStorage.setItem("rankedChessUser", username);
+    }
+  } else {
+    username = "Guest Player";
+    localStorage.removeItem("rankedChessUser");
+  }
+  updateUI();
+});
+
+themeSelect.addEventListener("change", (e) => {
+  document.documentElement.setAttribute("data-theme", e.target.value);
+});
+
+updateUI();
