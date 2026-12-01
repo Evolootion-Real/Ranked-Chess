@@ -5,9 +5,26 @@
   --text-muted: #9e9b95;
   --light-sq: #ebecd0;
   --dark-sq: #739552;
-  --highlight-sq: rgba(255, 255, 51, 0.5);
   --accent: #81b64c;
   --accent-hover: #95cc5e;
+}
+
+/* Themes */
+[data-theme="green"] {
+  --light-sq: #ecee285;
+  --dark-sq: #779952;
+  --accent: #81b64c;
+}
+[data-theme="classic"] {
+  --light-sq: #f0d9b5;
+  --dark-sq: #b58863;
+  --accent: #a0714f;
+}
+[data-theme="midnight"] {
+  --light-sq: #3b4252;
+  --dark-sq: #2e3440;
+  --accent: #88c0d0;
+  --accent-hover: #8fbcbb;
 }
 
 * {
@@ -22,6 +39,7 @@ body {
   color: var(--text-main);
   display: flex;
   justify-content: center;
+  align-items: center;
   min-height: 100vh;
   padding: 20px;
 }
@@ -31,43 +49,105 @@ body {
   max-width: 960px;
 }
 
+.screen {
+  display: none;
+}
+
+.screen.active {
+  display: block;
+}
+
+/* Home Screen Styles */
+.home-card {
+  background: var(--panel-bg);
+  padding: 40px;
+  border-radius: 12px;
+  text-align: center;
+  max-width: 500px;
+  margin: 0 auto;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+
+.home-card h1 {
+  font-size: 2.5rem;
+  margin-bottom: 8px;
+}
+
+.tagline {
+  color: var(--text-muted);
+  margin-bottom: 24px;
+}
+
+.user-profile-preview {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #1e1c19;
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-bottom: 24px;
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+button {
+  padding: 12px 20px;
+  border-radius: 6px;
+  border: none;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+button:hover {
+  opacity: 0.9;
+}
+
+.primary-btn {
+  background-color: var(--accent);
+  color: #fff;
+  width: 100%;
+}
+
+.secondary-btn {
+  background-color: #3d3a36;
+  color: var(--text-main);
+}
+
+.settings-box {
+  border-top: 1px solid #3d3a36;
+  padding-top: 16px;
+  text-align: left;
+}
+
+.settings-box h3 {
+  font-size: 1rem;
+  margin-bottom: 10px;
+  color: var(--text-muted);
+}
+
+.settings-box select, select {
+  background-color: #1e1c19;
+  color: var(--text-main);
+  border: 1px solid #3d3a36;
+  padding: 8px;
+  border-radius: 6px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+/* Game Screen Layout */
 header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.controls {
-  display: flex;
-  gap: 10px;
-}
-
-select, button {
-  padding: 8px 14px;
-  border-radius: 6px;
-  border: none;
-  font-size: 0.95rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-select {
-  background-color: var(--panel-bg);
-  color: var(--text-main);
-  border: 1px solid #3d3a36;
-}
-
-button {
-  background-color: var(--accent);
-  color: #fff;
-  transition: background 0.15s;
-}
-
-button:hover {
-  background-color: var(--accent-hover);
+  margin-bottom: 20px;
 }
 
 .game-layout {
@@ -189,7 +269,7 @@ button:hover {
 }
 
 .move-list {
-  max-height: 320px;
+  max-height: 280px;
   overflow-y: auto;
   padding-left: 24px;
   color: var(--text-muted);
