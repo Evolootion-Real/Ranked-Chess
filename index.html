@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ranked Chess</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Official chess rules engine -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <header>
+      <h1>♔ Ranked Chess</h1>
+      <div class="controls">
+        <select id="game-mode">
+          <option value="bot">Ranked vs. Bot (1200 Elo)</option>
+          <option value="local">Local 2-Player</option>
+        </select>
+        <button id="new-game-btn">New Match</button>
+      </div>
+    </header>
+
+    <main class="game-layout">
+      <!-- Left / Top: Board Area -->
+      <div class="board-section">
+        <div class="player-bar" id="opponent-bar">
+          <span class="player-name" id="opponent-name">Bot Opponent</span>
+          <span class="elo-badge" id="opponent-elo">1200 Elo</span>
+        </div>
+
+        <div id="chessboard" class="chessboard"></div>
+
+        <div class="player-bar" id="player-bar">
+          <div class="player-info">
+            <span class="player-name">You (White)</span>
+            <span class="rank-tier" id="player-tier">Silver II</span>
+          </div>
+          <span class="elo-badge" id="player-elo">1200 Elo</span>
+        </div>
+      </div>
+
+      <!-- Right / Bottom: Match Info & Move History -->
+      <aside class="sidebar">
+        <div class="status-card">
+          <h3>Match Status</h3>
+          <p id="game-status">White to move</p>
+          <p id="elo-change" class="elo-delta"></p>
+        </div>
+
+        <div class="history-card">
+          <h3>Move History</h3>
+          <ol id="move-history" class="move-list"></ol>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
